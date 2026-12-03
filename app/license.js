@@ -8,6 +8,10 @@ export const LICENSE_KEY_NAME = 'pocket-studio-license';
 
 const LICENSE_PUBKEY = {"kty":"EC","x":"1vpsHqfkYdatAJpxhizrLon8biIYJCN_V19yKdWVbMA","y":"kCp87JIZK6mqm3vPqbOV2FxJ1pitlTwRSAF_Brgl33o","crv":"P-256"};
 
+// Owner test build: the dev branch preview (behind Vercel login) and localhost are always unlocked.
+// Merge-safe: on the public URL this is false, so buyers still go through the normal license.
+const OWNER_BUILD = (() => { try { return /-git-dev-/.test(location.hostname) || location.hostname === 'localhost'; } catch (e) { return false; } })();
+
 const b64uToBytes = t => {
   t = t.replace(/-/g, '+').replace(/_/g, '/');
   t += '='.repeat((4 - t.length % 4) % 4);
@@ -17,6 +21,7 @@ const b64uToBytes = t => {
 };
 
 export async function verifyLicense(tok) {
+  if (OWNER_BUILD) return true;
   try {
     const [body, sig] = String(tok || '').trim().split('.');
     if (!body || !sig) return false;
@@ -30,6 +35,7 @@ export async function verifyLicense(tok) {
 }
 
 export function savedLicense() {
+  if (OWNER_BUILD) return 'owner.dev';
   try { return localStorage.getItem(LICENSE_KEY_NAME); } catch (e) { return null; }
 }
 
